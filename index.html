@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gerador de QR Code Grátis (Links, Pix e WhatsApp)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --border: #e5e7eb;
+      --success: #059669;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      margin: 0;
+      padding: 24px 16px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 920px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 768px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.4rem;
+    }
+
+    .subtitle {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      background: #f3f4f6;
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .field { margin-bottom: 14px; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .colors {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    input[type="color"] {
+      height: 40px;
+      padding: 4px;
+      cursor: pointer;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 12px;
+      transition: 0.2s;
+    }
+
+    .btn:hover { background: var(--primary-hover); }
+
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover { background: #f9fafb; }
+
+    .preview-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 280px;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .placeholder {
+      width: 260px;
+      height: 260px;
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      padding: 20px;
+      font-size: 0.9rem;
+    }
+
+    .actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .payload-box {
+      width: 100%;
+      margin-top: 14px;
+      text-align: left;
+      display: none;
+    }
+
+    .payload-box textarea {
+      font-family: monospace;
+      font-size: 0.8rem;
+      resize: none;
+      background: #f9fafb;
+    }
+
+    .status {
+      margin-top: 8px;
+      font-size: 0.85rem;
+      color: var(--success);
+      min-height: 20px;
+      font-weight: 600;
+    }
+
+    .error { color: #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Painel de Formulário -->
+    <div class="card">
+      <h1>Gerador de QR Code Grátis</h1>
+      <p class="subtitle">100% local no navegador. Seus QR Codes não expiram e não têm anúncios.</p>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="link">Link / Texto</button>
+        <button class="tab-btn" data-tab="pix">Pix</button>
+        <button class="tab-btn" data-tab="whatsapp">WhatsApp</button>
+      </div>
+
+      <!-- ABA 1: LINK / TEXTO -->
+      <div id="tab-link" class="tab-panel active">
+        <div class="field">
+          <label for="linkInput">URL do site ou qualquer texto</label>
+          <textarea id="linkInput" rows="3" placeholder="https://seusite.com.br ou qualquer texto..."></textarea>
+        </div>
+      </div>
+
+      <!-- ABA 2: PIX -->
+      <div id="tab-pix" class="tab-panel">
+        <div class="row">
+          <div class="field">
+            <label for="pixType">Tipo de chave</label>
+            <select id="pixType">
+              <option value="cpf_cnpj">CPF / CNPJ</option>
+              <option value="telefone">Celular (BR)</option>
+              <option value="email">E-mail</option>
+              <option value="aleatoria">Chave Aleatória</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pixKey">Chave Pix</label>
+            <input id="pixKey" type="text" placeholder="Digite sua chave" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="pixName">Nome do recebedor</label>
+            <input id="pixName" type="text" maxlength="25" placeholder="Ex: Joao Silva" />
+          </div>
+          <div class="field">
+            <label for="pixCity">Cidade</label>
+            <input id="pixCity" type="text" maxlength="15" placeholder="Ex: Sao Paulo" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="pixAmount">Valor em R$ (opcional)</label>
+            <input id="pixAmount" type="text" placeholder="Ex: 25,90 (vazio = livre)" />
+          </div>
+          <div class="field">
+            <label for="pixTxid">Identificador (opcional)</label>
+            <input id="pixTxid" type="text" maxlength="25" placeholder="Ex: PEDIDO01" />
+          </div>
+        </div>
+      </div>
+
+      <!-- ABA 3: WHATSAPP -->
+      <div id="tab-whatsapp" class="tab-panel">
+        <div class="field">
+          <label for="waPhone">Número com DDD (apenas números)</label>
+          <input id="waPhone" type="text" placeholder="Ex: 11999998888" />
+        </div>
+        <div class="field">
+          <label for="waMessage">Mensagem inicial (opcional)</label>
+          <textarea id="waMessage" rows="2" placeholder="Olá! Gostaria de mais informações."></textarea>
+        </div>
+      </div>
+
+      <!-- Personalização -->
+      <div class="colors">
+        <div class="field">
+          <label for="fgColor">Cor do QR</label>
+          <input id="fgColor" type="color" value="#000000" />
+        </div>
+        <div class="field">
+          <label for="bgColor">Cor do Fundo</label>
+          <input id="bgColor" type="color" value="#ffffff" />
+        </div>
+        <div class="field">
+          <label for="eccLevel">Qualidade</label>
+          <select id="eccLevel">
+            <option value="M" selected>Média (M)</option>
+            <option value="Q">Alta (Q)</option>
+            <option value="H">Máxima (H)</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="generateBtn" class="btn">Gerar QR Code</button>
+    </div>
+
+    <!-- Painel de Resultado -->
+    <div class="card preview-box">
+      <div id="placeholder" class="placeholder">
+        Preencha os dados ao lado e clique em "Gerar QR Code"
+      </div>
+      <canvas id="qrCanvas" width="1024" height="1024" style="display: none;"></canvas>
+
+      <div id="downloadActions" class="actions" style="display: none;">
+        <button id="downloadPng" class="btn">Baixar PNG</button>
+        <button id="downloadSvg" class="btn btn-outline">Baixar SVG</button>
+      </div>
+
+      <div id="payloadBox" class="payload-box">
+        <label id="payloadLabel" for="payloadText">Conteúdo gerado</label>
+        <textarea id="payloadText" rows="3" readonly></textarea>
+        <button id="copyPayload" class="btn btn-outline" style="margin-top: 8px;">Copiar código</button>
+      </div>
+
+      <div id="statusMsg" class="status"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentTab = 'link';
+    let lastQrObject = null;
+
+    // Alternância entre abas
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        currentTab = btn.dataset.tab;
+        document.getElementById(`tab-${currentTab}`).classList.add('active');
+        setStatus('');
+      });
+    });
+
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById('statusMsg');
+      el.textContent = msg;
+      el.className = isError ? 'status error' : 'status';
+    }
+
+    // Remove acentos e caracteres inválidos para padrão EMV do Pix
+    function cleanAscii(str, maxLen) {
+      return str
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9 .\-]/g, '')
+        .trim()
+        .substring(0, maxLen);
+    }
+
+    function emvField(id, value) {
+      const len = String(value.length).padStart(2, '0');
+      return `${id}${len}${value}`;
+    }
+
+    // Cálculo CRC16-CCITT exigido pelo Banco Central (BR Code)
+    function crc16(payload) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < payload.length; i++) {
+        crc ^= payload.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          crc = (crc & 0x8000) !== 0
+            ? ((crc << 1) ^ 0x1021) & 0xFFFF
+            : (crc << 1) & 0xFFFF;
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function buildPixPayload() {
+      const type = document.getElementById('pixType').value;
+      let key = document.getElementById('pixKey').value.trim();
+      if (!key) throw new Error('Informe a chave Pix.');
+
+      if (type === 'cpf_cnpj') {
+        key = key.replace(/\D/g, '');
+      } else if (type === 'telefone') {
+        let digits = key.replace(/\D/g, '');
+        if (!digits.startsWith('55')) digits = '55' + digits;
+        key = '+' + digits;
+      } else if (type === 'email') {
+        key = key.toLowerCase();
+      }
+
+      const name = cleanAscii(document.getElementById('pixName').value || 'RECEBEDOR', 25).toUpperCase() || 'RECEBEDOR';
+      const city = cleanAscii(document.getElementById('pixCity').value || 'BRASILIA', 15).toUpperCase() || 'BRASILIA';
+      const rawAmount = document.getElementById('pixAmount').value.trim().replace(',', '.');
+      const rawTxid = document.getElementById('pixTxid').value;
+      const txid = rawTxid
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]/g, '')
+        .substring(0, 25) || '***';
+
+      const merchantAccount = emvField('00', 'br.gov.bcb.pix') + emvField('01', key);
+
+      let payload = '';
+      payload += emvField('00', '01');               // Payload Format Indicator
+      payload += emvField('26', merchantAccount);    // Chave Pix
+      payload += emvField('52', '0000');             // MCC
+      payload += emvField('53', '986');              // Moeda BRL
+
+      if (rawAmount) {
+        const num = parseFloat(rawAmount);
+        if (isNaN(num) || num <= 0) throw new Error('Valor do Pix inválido.');
+        payload += emvField('54', num.toFixed(2));
+      }
+
+      payload += emvField('58', 'BR');               // País
+      payload += emvField('59', name);               // Nome
+      payload += emvField('60', city);               // Cidade
+      payload += emvField('62', emvField('05', txid)); // TXID
+      payload += '6304';                             // Prefixo do CRC16
+
+      return payload + crc16(payload);
+    }
+
+    function buildWhatsAppPayload() {
+      let phone = document.getElementById('waPhone').value.replace(/\D/g, '');
+      if (!phone) throw new Error('Informe o número de WhatsApp com DDD.');
+      if (phone.length <= 11 && !phone.startsWith('55')) phone = '55' + phone;
+      const msg = document.getElementById('waMessage').value.trim();
+      return msg
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/${phone}`;
+    }
+
+    function toUtf8BytesString(str) {
+      const bytes = new TextEncoder().encode(str);
+      let out = '';
+      for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+      return out;
+    }
+
+    function renderQrCanvas(qr, fg, bg) {
+      const canvas = document.getElementById('qrCanvas');
+      const ctx = canvas.getContext('2d');
+      const count = qr.getModuleCount();
+      const margin = 4; // Zona de silêncio essencial para leitura rápida
+      const totalModules = count + margin * 2;
+      const size = 1024;
+      const tile = size / totalModules;
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.fillStyle = fg;
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            const x = Math.floor((c + margin) * tile);
+            const y = Math.floor((r + margin) * tile);
+            const w = Math.ceil((c + margin + 1) * tile) - x;
+            const h = Math.ceil((r + margin + 1) * tile) - y;
+            ctx.fillRect(x, y, w, h);
+          }
+        }
+      }
+    }
+
+    function buildSvgString(qr, fg, bg) {
+      const count = qr.getModuleCount();
+      const margin = 4;
+      const size = count + margin * 2;
+      let rects = '';
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          if (qr.isDark(r, c)) {
+            rects += `<rect x="${c + margin}" y="${r + margin}" width="1" height="1" fill="${fg}"/>`;
+          }
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="${bg}"/>${rects}</svg>`;
+    }
+
+    document.getElementById('generateBtn').addEventListener('click', () => {
+      try {
+        let data = '';
+        if (currentTab === 'link') {
+          data = document.getElementById('linkInput').value.trim();
+          if (!data) throw new Error('Digite um link ou texto para gerar o QR Code.');
+        } else if (currentTab === 'pix') {
+          data = buildPixPayload();
+        } else if (currentTab === 'whatsapp') {
+          data = buildWhatsAppPayload();
+        }
+
+        const ecc = document.getElementById('eccLevel').value;
+        const fg = document.getElementById('fgColor').value;
+        const bg = document.getElementById('bgColor').value;
+
+        const qr = qrcode(0, ecc);
+        qr.addData(toUtf8BytesString(data));
+        qr.make();
+        lastQrObject = { qr, fg, bg };
+
+        renderQrCanvas(qr, fg, bg);
+
+        document.getElementById('placeholder').style.display = 'none';
+        document.getElementById('qrCanvas').style.display = 'block';
+        document.getElementById('downloadActions').style.display = 'grid';
+
+        const payloadBox = document.getElementById('payloadBox');
+        const payloadLabel = document.getElementById('payloadLabel');
+        const payloadText = document.getElementById('payloadText');
+        payloadBox.style.display = 'block';
+        payloadLabel.textContent = currentTab === 'pix' ? 'Pix Copia e Cola' : 'Conteúdo do QR Code';
+        payloadText.value = data;
+
+        setStatus('QR Code gerado! Teste com a câmera do celular.');
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    });
+
+    document.getElementById('downloadPng').addEventListener('click', () => {
+      const canvas = document.getElementById('qrCanvas');
+      const a = document.createElement('a');
+      a.download = `qrcode-${currentTab}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+    });
+
+    document.getElementById('downloadSvg').addEventListener('click', () => {
+      if (!lastQrObject) return;
+      const svg = buildSvgString(lastQrObject.qr, lastQrObject.fg, lastQrObject.bg);
+      const blob = new Blob([svg], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.download = `qrcode-${currentTab}.svg`;
+      a.href = url;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('copyPayload').addEventListener('click', async () => {
+      const text = document.getElementById('payloadText').value;
+      await navigator.clipboard.writeText(text);
+      setStatus('Código copiado para a área de transferência!');
+    });
+  </script>
+</body>
+</html>
